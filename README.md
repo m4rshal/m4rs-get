@@ -43,3 +43,7 @@ Windows x64、Rust stable、PowerShell 5.1 で `./build-setup.ps1` を実行。d
 ## alpha.8 統合検証
 
 同一バージョンで異なるSetupバイナリは別名で永続配置する。既存Setupを上書きしない。Bootstrapの `-DownloadOnly -OutputDirectory <dir>` で実行せず検証済みSetupを取得可能。self-update は適用コマンドを表示する（手動適用）。alpha.7 から公開版 alpha.8 を取得して検証する。
+
+## alpha.9 自動更新
+
+Setup導入済みのCLIで `self-update --prerelease` を実行すると、検証済みSetupを独立したPowerShellプロセスに引き継ぐ。親CLIの終了をプロセスハンドルで待機し、SHA-256を再照合後にSetupを実行、更新後のバージョンを確認する。成功時に一時ファイルを削除。失敗時はSetupを保持する。CLIの終了コードは引き継ぎの成否であり、更新結果そのものではない。完了メッセージを確認すること。`--download-only` は従来の手動適用用。alpha.9から次の公開版への更新で実機検証する。

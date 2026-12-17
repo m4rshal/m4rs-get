@@ -48,7 +48,7 @@ enum Command {
     /// 管理DBとOS登録の整合性を検証
     Verify,
     /// 本体の更新を確認し、検証済みSetupを取得
-    SelfUpdate { #[arg(long)] prerelease: bool, #[arg(long)] check: bool },
+    SelfUpdate { #[arg(long)] prerelease: bool, #[arg(long)] check: bool, #[arg(long, conflicts_with = "check")] download_only: bool },
 }
 
 #[derive(Debug, Deserialize)]
@@ -173,7 +173,7 @@ fn run() -> Result<()> {
     let path = cache_path()?;
     match cli.command {
         Command::Update => update(&path)?,
-        Command::SelfUpdate { prerelease, check } => self_update::run(prerelease, check)?,
+        Command::SelfUpdate { prerelease, check, download_only } => self_update::run(prerelease, check, download_only)?,
         Command::Verify => lifecycle::verify(&load(&path)?)?,
         Command::Install { id, version, dry_run, silent } => { if !dry_run { update(&path)?; } install::run(&load(&path)?, &id, version.as_deref(), dry_run, silent)?; },
         Command::Outdated => lifecycle::outdated(&load(&path)?)?,
