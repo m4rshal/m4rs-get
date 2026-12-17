@@ -39,3 +39,7 @@ Windows x64、Rust stable、PowerShell 5.1 で `./build-setup.ps1` を実行。d
 ## 配布・本体更新 (alpha.7)
 
 タグ `v<version>` のpushでWindows Setupをビルドし、GitHub ReleasesにEXEとSHA-256を公開する。alpha版はprerelease。`bootstrap.ps1` は既定で安定版、`-Prerelease` または `-Version` で別チャネルを選択する。`m4rs-get self-update --check --prerelease` は更新候補確認、`m4rs-get self-update --prerelease` はSHA-256検証済みSetupの取得まで行う。CLI終了後に表示されたSetupを `update` で手動実行する。自動置換は未対応。GitHub APIのasset digestを必須とする。公開CA署名なし。
+
+## alpha.8 統合検証
+
+同一バージョンで異なるSetupバイナリは別名で永続配置する。既存Setupを上書きしない。Bootstrapの `-DownloadOnly -OutputDirectory <dir>` で実行せず検証済みSetupを取得可能。self-update は適用コマンドを表示する（手動適用）。alpha.7 から公開版 alpha.8 を取得して検証する。

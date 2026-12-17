@@ -107,9 +107,18 @@ fn run()->Result<()>{
     }
     if action!="install"&&!target.exists(){return fail("Installation not found");}
     let sd=root.join("setup");if sd.exists(){safe_dir(&sd)?;}else{fs::create_dir(&sd)?;}
-    let persistent=sd.join(format!("m4rs-get-Setup-{VERSION}.exe"));
     let own=fs::read(env::current_exe()?)?;
-    if persistent.exists(){safe_file(&persistent)?;if fs::read(&persistent)?!=own{return fail("Different Setup already exists for version");}}else{write_new(&persistent,&own)?;}
+    let mut suffix=0u32;
+    let persistent=loop {
+        let name=if suffix==0 {format!("m4rs-get-Setup-{VERSION}.exe")} else {format!("m4rs-get-Setup-{VERSION}-{suffix}.exe")};
+        let candidate=sd.join(name);
+        match fs::symlink_metadata(&candidate) {
+            Ok(_)=>{safe_file(&candidate)?;if fs::read(&candidate)?==own{break candidate;}}
+            Err(e) if e.kind()==io::ErrorKind::NotFound=>{write_new(&candidate,&own)?;break candidate;}
+            Err(e)=>return Err(e.into()),
+        }
+        suffix=suffix.checked_add(1).ok_or_else(||io::Error::other("Setup name exhausted"))?;
+    };
     write_new(&next,PAYLOAD)?;
     let had=target.exists();
     if had{if let Err(e)=fs::rename(&target,&old){let _=fs::remove_file(&next);return Err(e.into());}}

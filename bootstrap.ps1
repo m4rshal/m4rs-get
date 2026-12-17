@@ -1,5 +1,5 @@
 # Download and verify an explicitly selected or latest stable GitHub release.
-param([switch]$Prerelease,[string]$Version,[switch]$Silent)
+param([switch]$Prerelease,[string]$Version,[switch]$Silent,[switch]$DownloadOnly,[string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
 if (-not [Environment]::Is64BitOperatingSystem -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Windows x64 required' }
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -26,6 +26,15 @@ try {
     $path = Join-Path $dir $name
     Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $path
     if ((Get-FileHash -Algorithm SHA256 $path).Hash -ine $expected) { throw 'SHA-256 mismatch' }
+    if ($DownloadOnly) {
+        if (-not $OutputDirectory) { $OutputDirectory = (Get-Location).Path }
+        $destination = Join-Path $OutputDirectory $name
+        if (Test-Path -LiteralPath $destination) { throw 'Output already exists' }
+        Copy-Item -LiteralPath $path -Destination $destination -ErrorAction Stop
+        if ((Get-FileHash -Algorithm SHA256 $destination).Hash -ine $expected) { throw 'Copied Setup hash mismatch' }
+        Write-Host "Verified Setup: $destination"
+        return
+    }
     $setupArgs = @('install')
     if ($Silent) { $setupArgs += '--silent' }
     & $path @setupArgs

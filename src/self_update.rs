@@ -58,7 +58,8 @@ pub fn run(prerelease: bool, check: bool) -> Result<()> {
     install::download(&Asset { kind:"exe".into(), url:expected_url, sha256:digest.into() }, &path)?;
     let dir_path = dir.keep();
     println!("Setup取得完了: {}", dir_path.join(&name).display());
-    println!("m4rs-get終了後、表示されたSetupを update で実行してください。");
+    println!("m4rs-get終了後、次のコマンドで更新してください。");
+    println!("& '{}' update --silent", dir_path.join(&name).display().to_string().replace('\'', "''"));
     println!("適用後はダウンロードした一時ディレクトリを削除できます。");
     Ok(())
 }

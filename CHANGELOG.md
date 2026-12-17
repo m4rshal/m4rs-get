@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.8
+
+- 同一バージョンの異なるSetupを別名で保持、Bootstrap取得専用モード、更新適用コマンド表示。
+
 ## 0.1.0-alpha.7
 
 - Release Workflow、Bootstrap、self-update の確認・取得機能を追加。
