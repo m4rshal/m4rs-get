@@ -31,3 +31,7 @@ list は現段階では公開パッケージ一覧。doctor はローカルキ�
 ## セキュリティ（alpha.5）
 
 実行を伴う操作は公式HTTPSレジストリを再取得し、取得失敗時は古いキャッシュで実行しない。配布元は m4rshal の GitHub Releases、リダイレクト先は GitHub の配布ホストに制限。重複JSONキーを拒否し、保存後のファイルもSHA-256を再照合。`verify` は管理DBとOS製品登録の整合性検証であり、導入ファイルの完全性検査ではない。独立したレジストリ署名、リプレイ防止、Authenticode は未実装。ネットワークなしの変更操作は非対応。
+
+## 本体 Setup (alpha.6)
+
+Windows x64、Rust stable、PowerShell 5.1 で `./build-setup.ps1` を実行。dist に Setup EXE と SHA-256 を生成。ユーザー単位で `%LOCALAPPDATA%/Programs/m4rs-get/bin` に配置し、User PATH と HKCU 製品登録を更新。Setup の install/update/repair/uninstall/status と --silent に対応。CLI終了後にSetupを実行する。アンインストールは管理DB・キャッシュと永続Setupを保持する。自動self-update、公開リリース、署名、登録変更の完全なロールバックは未実装。実機検証前はテストユーザーで使用すること。
