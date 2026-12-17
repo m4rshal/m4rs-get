@@ -8,6 +8,11 @@ $env:M4RS_GET_PAYLOAD = (Resolve-Path './target/release/m4rs-get.exe').Path
 New-Item -ItemType Directory -Force dist | Out-Null
 $setup = Join-Path $PSScriptRoot "dist/m4rs-get-Setup-$version-windows-x64.exe"
 try {
+    $setupTests = Join-Path $PSScriptRoot "target/setup-tests.exe"
+    rustc --edition=2024 --test installer/main.rs -o $setupTests
+    if ($LASTEXITCODE -ne 0) { throw "Setup test build failed" }
+    & $setupTests
+    if ($LASTEXITCODE -ne 0) { throw "Setup tests failed" }
     rustc --edition=2024 -C opt-level=2 installer/main.rs -o $setup
     if ($LASTEXITCODE -ne 0) { throw 'Setup build failed' }
     & $setup --version

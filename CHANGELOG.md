@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-rc.1
+
+- RC・Betaのバージョン比較、Setup単体テスト、Bootstrapのバージョン順選択、README整理。
+
 ## 0.1.0-alpha.9
 
 - Self-updateの自動適用と再ハッシュ、適用後バージョン確認、成功時の一時ファイル削除を追加。

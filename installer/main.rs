@@ -68,7 +68,7 @@ fn version_key(v:&str)->Result<(u64,u64,u64,u64,u64)>{
     let (core,pre)=v.split_once('-').unwrap_or((v,""));
     let n:Vec<u64>=core.split('.').map(str::parse).collect::<std::result::Result<_,_>>()?;
     if n.len()!=3{return fail("Invalid version");}
-    let rank=if pre.is_empty(){(1,0)}else if let Some(a)=pre.strip_prefix("alpha."){(0,a.parse()?)}else{return fail("Unsupported prerelease");};
+    let rank=if pre.is_empty(){(3,0)}else if let Some(a)=pre.strip_prefix("alpha."){(0,a.parse()?)}else if let Some(b)=pre.strip_prefix("beta."){(1,b.parse()?)}else if let Some(r)=pre.strip_prefix("rc."){(2,r.parse()?)}else{return fail("Unsupported prerelease");};
     Ok((n[0],n[1],n[2],rank.0,rank.1))
 }
 fn run()->Result<()>{
@@ -129,3 +129,14 @@ fn run()->Result<()>{
     println!("m4rs-get {VERSION} installed. Open a new terminal or sign out/in to refresh PATH.");Ok(())
 }
 fn main(){if let Err(e)=run(){eprintln!("Setup: {e}");std::process::exit(1);}}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn version_order() {
+        let versions=["0.1.0-alpha.9","0.1.0-alpha.10","0.1.0-beta.1","0.1.0-rc.1","0.1.0-rc.2","0.1.0","0.2.0-alpha.1"];
+        for pair in versions.windows(2) { assert!(version_key(pair[0]).unwrap()<version_key(pair[1]).unwrap()); }
+        assert!(version_key("0.1.0-unknown.1").is_err());
+    }
+}

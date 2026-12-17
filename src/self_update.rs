@@ -78,9 +78,9 @@ mod tests {
     }
     #[test]
     fn select_channel() {
-        let releases = [release("v0.2.0-alpha.1",false,true), release("v0.1.0",false,false), release("v1.0.0",true,false)];
+        let releases = [release("v0.2.0-alpha.1",false,true), release("v0.2.0-rc.1",false,true), release("v0.1.0",false,false), release("v1.0.0",true,false)];
         assert_eq!(select(&releases,false).unwrap().1.to_string(),"0.1.0");
-        assert_eq!(select(&releases,true).unwrap().1.to_string(),"0.2.0-alpha.1");
+        assert_eq!(select(&releases,true).unwrap().1.to_string(),"0.2.0-rc.1");
     }
 }
 

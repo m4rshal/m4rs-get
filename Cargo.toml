@@ -1,6 +1,6 @@
 [package]
 name = "m4rs-get"
-version = "0.1.0-alpha.9"
+version = "0.1.0-rc.1"
 edition = "2024"
 [dependencies]
 anyhow = "1"
