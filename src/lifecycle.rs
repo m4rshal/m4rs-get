@@ -21,7 +21,8 @@ pub(super) fn detected(l: &Lifecycle) -> Result<Option<String>> {
         let listing = std::process::Command::new(&exe).args(["query", parent, "/reg:64"]).output()?;
         ensure!(listing.status.success(), "OS登録情報を確認できません");
         let text = String::from_utf8_lossy(&listing.stdout);
-        ensure!(!text.lines().any(|l| l.trim().to_ascii_lowercase().ends_with(&format!("\\{}", l.product_key.to_ascii_lowercase()))), "製品登録情報の読み取りに失敗");
+        let suffix = format!("\\{}", l.product_key.to_ascii_lowercase());
+        ensure!(!text.lines().any(|line| line.trim().to_ascii_lowercase().ends_with(&suffix)), "製品登録情報の読み取りに失敗");
         return Ok(None);
     }
     let text = String::from_utf8_lossy(&output.stdout);
