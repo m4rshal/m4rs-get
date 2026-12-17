@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.7
+
+- Release Workflow、Bootstrap、self-update の確認・取得機能を追加。
+
 ## 0.1.0-alpha.6
 
 - Windows用本体SetupとSHA-256生成スクリプトを追加。

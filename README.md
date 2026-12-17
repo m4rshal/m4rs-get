@@ -35,3 +35,7 @@ list は現段階では公開パッケージ一覧。doctor はローカルキ�
 ## 本体 Setup (alpha.6)
 
 Windows x64、Rust stable、PowerShell 5.1 で `./build-setup.ps1` を実行。dist に Setup EXE と SHA-256 を生成。ユーザー単位で `%LOCALAPPDATA%/Programs/m4rs-get/bin` に配置し、User PATH と HKCU 製品登録を更新。Setup の install/update/repair/uninstall/status と --silent に対応。CLI終了後にSetupを実行する。アンインストールは管理DB・キャッシュと永続Setupを保持する。自動self-update、公開リリース、署名、登録変更の完全なロールバックは未実装。実機検証前はテストユーザーで使用すること。
+
+## 配布・本体更新 (alpha.7)
+
+タグ `v<version>` のpushでWindows Setupをビルドし、GitHub ReleasesにEXEとSHA-256を公開する。alpha版はprerelease。`bootstrap.ps1` は既定で安定版、`-Prerelease` または `-Version` で別チャネルを選択する。`m4rs-get self-update --check --prerelease` は更新候補確認、`m4rs-get self-update --prerelease` はSHA-256検証済みSetupの取得まで行う。CLI終了後に表示されたSetupを `update` で手動実行する。自動置換は未対応。GitHub APIのasset digestを必須とする。公開CA署名なし。
