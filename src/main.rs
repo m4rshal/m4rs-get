@@ -1,3 +1,4 @@
+mod install;
 use anyhow::{Context, Result, bail, ensure};
 use clap::{Parser, Subcommand};
 use directories::ProjectDirs;
@@ -25,6 +26,10 @@ enum Command {
     Show { id: String },
     /// ローカル環境を診断
     Doctor,
+    /// インストーラーを検証して実行
+    Install { id: String, #[arg(long)] version: Option<String>, #[arg(long)] dry_run: bool },
+    /// m4rs-get が登録したパッケージ一覧
+    Installed,
 }
 
 #[derive(Debug, Deserialize)]
@@ -136,6 +141,8 @@ fn run() -> Result<()> {
     let path = cache_path()?;
     match cli.command {
         Command::Update => update(&path)?,
+        Command::Install { id, version, dry_run } => install::run(&load(&path)?, &id, version.as_deref(), dry_run)?,
+        Command::Installed => install::list()?,
         Command::Search { query } => search(&load(&path)?, &query.unwrap_or_default()),
         Command::List => search(&load(&path)?, ""),
         Command::Show { id } => {
