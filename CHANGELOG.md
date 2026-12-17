@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.4
+
+- ライフサイクルをマニフェスト駆動に変更し、debcli 対応を追加。
+
 ## Unreleased (0.1.0-alpha.3)
 
 - WaymarkのOS登録検出、取り込み、更新、修復、削除、更新一覧を追加。

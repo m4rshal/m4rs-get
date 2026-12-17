@@ -70,6 +70,15 @@ struct Release {
 struct Platform {
     installer: Asset,
     update: Option<Asset>,
+    lifecycle: Option<Lifecycle>,
+}
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Lifecycle {
+    product_key: String,
+    owner_value: String,
+    owner: String,
+    strategy: String,
 }
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -92,6 +101,7 @@ fn parse(bytes: &[u8]) -> Result<Registry> {
             ensure!(v == &release.version && semver::Version::parse(v).is_ok(), "不正なバージョン: {v}");
             ensure!(!release.name.trim().is_empty() && !release.platforms.is_empty(), "不正なリリース: {id}");
             for platform in release.platforms.values() {
+                if let Some(l) = &platform.lifecycle { lifecycle::validate(l)?; }
                 for a in std::iter::once(&platform.installer).chain(platform.update.iter()) {
                     let url = reqwest::Url::parse(&a.url)?;
                     ensure!(url.scheme() == "https" && url.host_str().is_some() && url.username().is_empty() && url.password().is_none(), "不正なURL");
@@ -160,7 +170,7 @@ fn run() -> Result<()> {
         Command::Remove { id, dry_run, silent } => lifecycle::change(&load(&path)?, &id, "uninstall", dry_run, silent)?,
         Command::Repair { id, dry_run, silent } => lifecycle::change(&load(&path)?, &id, "repair", dry_run, silent)?,
         Command::Adopt { id } => lifecycle::adopt(&load(&path)?, &id)?,
-        Command::Detect { id } => lifecycle::detect(&id)?,
+        Command::Detect { id } => lifecycle::detect(&load(&path)?, &id)?,
         Command::Installed => install::list()?,
         Command::Search { query } => search(&load(&path)?, &query.unwrap_or_default()),
         Command::List => search(&load(&path)?, ""),

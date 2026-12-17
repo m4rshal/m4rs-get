@@ -87,9 +87,11 @@ pub fn run(registry: &Registry, id: &str, requested: Option<&str>, dry_run: bool
             .filter(|r| semver::Version::parse(&r.version).is_ok_and(|v| v.pre.is_empty()))
             .max_by_key(|r| semver::Version::parse(&r.version).ok()).context("対応する安定版がありません")?
     };
-    let asset = &release.platforms.get(platform).context("対応プラットフォームがありません")?.installer;
+    let target = release.platforms.get(platform).context("対応プラットフォームがありません")?;
+    let asset = &target.installer;
+    let lifecycle = target.lifecycle.as_ref();
     ensure!(matches!(asset.kind.as_str(), "exe" | "msi"), "非対応のインストーラー形式");
-    ensure!(!silent || id == "waymark" || asset.kind == "msi", "このパッケージのサイレント導入は未対応です");
+    ensure!(!silent || lifecycle.is_some() || asset.kind == "msi", "このパッケージのサイレント導入は未対応です");
     println!("Package: {} {} ({platform})", release.name, release.version);
     println!("Installer: {}", asset.url);
     if dry_run { println!("Dry run: ダウンロード・実行・登録なし"); return Ok(()); }
@@ -99,7 +101,7 @@ pub fn run(registry: &Registry, id: &str, requested: Option<&str>, dry_run: bool
     let exists: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM installed WHERE id=?1)", [id], |r| r.get(0))?;
     ensure!(!exists, "既に m4rs-get に登録されています。upgrade または repair を使用してください");
 
-    if id == "waymark" { ensure!(super::lifecycle::detected(id)?.is_none(), "既に導入されています。adopt を使用してください"); }
+    if let Some(l) = lifecycle { ensure!(super::lifecycle::detected(l)?.is_none(), "既に導入されています。adopt を使用してください"); }
     let temp = tempfile::tempdir()?;
     let path = temp.path().join(format!("setup.{}", asset.kind));
     download(asset, &path)?;
@@ -117,7 +119,7 @@ pub fn run(registry: &Registry, id: &str, requested: Option<&str>, dry_run: bool
         command.status()?
     };
     ensure!(status.success(), "インストーラー終了コード: {:?}。登録しません", status.code());
-    if id == "waymark" { ensure!(super::lifecycle::detected(id)?.as_deref() == Some(release.version.as_str()), "OSの導入情報が期待値と一致しません"); }
+    if let Some(l) = lifecycle { ensure!(super::lifecycle::detected(l)?.as_deref() == Some(release.version.as_str()), "OSの導入情報が期待値と一致しません"); }
     tx.execute("INSERT INTO installed (id, version, platform) VALUES (?1, ?2, ?3)", params![id, release.version, platform])?;
     tx.commit()?;
     println!("インストーラー正常終了・管理DB登録完了");
