@@ -27,3 +27,7 @@ list は現段階では公開パッケージ一覧。doctor はローカルキ�
 `detect waymark` / `adopt waymark` / `outdated` / `upgrade waymark` / `upgrade --all` / `repair waymark` / `remove waymark`。変更操作には `--dry-run` と `--silent` を指定可能。各 Setup の公式サブコマンドを使用し、OS製品登録を照合する。既存のブックマークはSetupの仕様に従い保持される。直接ファイル置換・ロールバックは未実装。OS登録はファイル実体の完全性を保証しない。
 
 マニフェストの lifecycle で製品キー・所有者・操作方式を定義。Waymark と debcli が初期対応。旧クライアントは新しいレジストリ項目に非対応のため alpha.4 へ更新すること。
+
+## セキュリティ（alpha.5）
+
+実行を伴う操作は公式HTTPSレジストリを再取得し、取得失敗時は古いキャッシュで実行しない。配布元は m4rshal の GitHub Releases、リダイレクト先は GitHub の配布ホストに制限。重複JSONキーを拒否し、保存後のファイルもSHA-256を再照合。`verify` は管理DBとOS製品登録の整合性検証であり、導入ファイルの完全性検査ではない。独立したレジストリ署名、リプレイ防止、Authenticode は未実装。ネットワークなしの変更操作は非対応。

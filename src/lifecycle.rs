@@ -157,3 +157,23 @@ mod tests {
         assert!(validate(&l).is_err());
     }
 }
+
+pub fn verify(registry: &Registry) -> Result<()> {
+    let db = install::database()?;
+    let mut stmt = db.prepare("SELECT id, version, platform FROM installed ORDER BY id")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?)))?;
+    let mut failed = false;
+    for row in rows {
+        let (id,version,platform) = row?;
+        let result = (|| -> Result<()> {
+            ensure!(platform == install::platform()?, "プラットフォーム不一致");
+            let l = registry.packages.get(&id).and_then(|p|p.versions.get(&version)).and_then(|r|r.platforms.get(&platform)).and_then(|p|p.lifecycle.as_ref()).context("検出定義がありません")?;
+            ensure!(detected(l)?.as_deref() == Some(version.as_str()), "OS登録と管理DBが一致しません");
+            Ok(())
+        })();
+        match result { Ok(()) => println!("{id}\t{version}\tOK"), Err(e) => { failed = true; eprintln!("{id}\t{version}\tFAIL: {e:#}"); } }
+    }
+    ensure!(!failed, "整合性検証に失敗しました");
+    println!("管理DB・OS登録の整合性検証完了");
+    Ok(())
+}

@@ -39,11 +39,12 @@ pub(super) fn platform() -> Result<&'static str> {
 }
 
 pub(super) fn download(asset: &Asset, target: &Path) -> Result<()> {
+    super::security::asset_url(&asset.url)?;
     let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(600))
         .https_only(true)
         .redirect(reqwest::redirect::Policy::custom(|attempt| {
-            if attempt.previous().len() >= 10 || attempt.url().scheme() != "https" { attempt.error("不正なリダイレクト") }
+            if attempt.previous().len() >= 10 || !super::security::redirect_allowed(attempt.url()) { attempt.error("不正なリダイレクト") }
             else { attempt.follow() }
         })).build()?;
     let response = client.get(&asset.url).send()?.error_for_status()?;
@@ -67,11 +68,28 @@ pub(super) fn download(asset: &Asset, target: &Path) -> Result<()> {
     }
     ensure!(total.is_none_or(|n| n == count), "ダウンロードサイズ不一致");
     file.sync_all()?;
+    drop(file);
     verify_digest(&format!("{:x}", hash.finalize()), &asset.sha256)?;
+    let actual = hash_file(target)?;
+    verify_digest(&actual, &asset.sha256)?;
     println!("SHA-256: OK ({count} bytes)");
     Ok(())
 }
 
+fn hash_file(path: &Path) -> Result<String> {
+    let mut file = fs::File::open(path)?;
+    let mut hash = Sha256::new();
+    let mut buffer = [0u8; 65536];
+    let mut count = 0u64;
+    loop {
+        let n = file.read(&mut buffer)?;
+        if n == 0 { break; }
+        count += n as u64;
+        ensure!(count <= MAX_DOWNLOAD, "配布物が大きすぎます");
+        hash.update(&buffer[..n]);
+    }
+    Ok(format!("{:x}", hash.finalize()))
+}
 fn verify_digest(actual: &str, expected: &str) -> Result<()> {
     ensure!(actual.eq_ignore_ascii_case(expected), "SHA-256 不一致。実行を中止しました");
     Ok(())
@@ -115,6 +133,7 @@ pub fn run(registry: &Registry, id: &str, requested: Option<&str>, dry_run: bool
     } else {
         let mut command = Command::new(&path);
         command.current_dir(temp.path());
+        if lifecycle.is_some() { command.arg("install"); }
         if silent { command.arg("--silent"); }
         command.status()?
     };

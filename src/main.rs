@@ -1,3 +1,4 @@
+mod security;
 mod lifecycle;
 mod install;
 use anyhow::{Context, Result, bail, ensure};
@@ -43,6 +44,8 @@ enum Command {
     Adopt { id: String },
     /// OSの登録情報を確認
     Detect { id: String },
+    /// 管理DBとOS登録の整合性を検証
+    Verify,
 }
 
 #[derive(Debug, Deserialize)]
@@ -91,6 +94,7 @@ struct Asset {
 
 fn parse(bytes: &[u8]) -> Result<Registry> {
     ensure!(bytes.len() as u64 <= MAX_BYTES, "レジストリが大きすぎます");
+    security::reject_duplicates(bytes)?;
     let r: Registry = serde_json::from_slice(bytes).context("JSON解析失敗")?;
     ensure!(r.schema_version == 1 && r.id == "com.m4rshal.get", "非対応のレジストリ");
     ensure!(!r.name.trim().is_empty(), "レジストリ名が空です");
@@ -100,11 +104,12 @@ fn parse(bytes: &[u8]) -> Result<Registry> {
         for (v, release) in &p.versions {
             ensure!(v == &release.version && semver::Version::parse(v).is_ok(), "不正なバージョン: {v}");
             ensure!(!release.name.trim().is_empty() && !release.platforms.is_empty(), "不正なリリース: {id}");
-            for platform in release.platforms.values() {
+            for (platform_name, platform) in &release.platforms {
+                ensure!(platform_name.len() <= 64 && !platform_name.is_empty() && platform_name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'), "不正なプラットフォーム");
+                if platform.lifecycle.is_some() { ensure!(platform.installer.kind == "exe", "setup-cli-v1 は EXE が必要です"); }
                 if let Some(l) = &platform.lifecycle { lifecycle::validate(l)?; }
                 for a in std::iter::once(&platform.installer).chain(platform.update.iter()) {
-                    let url = reqwest::Url::parse(&a.url)?;
-                    ensure!(url.scheme() == "https" && url.host_str().is_some() && url.username().is_empty() && url.password().is_none(), "不正なURL");
+                    security::asset_url(&a.url)?;
                     ensure!(matches!(a.kind.as_str(), "exe" | "msi" | "zip" | "tar.gz"), "未対応の形式");
                     ensure!(a.sha256.len() == 64 && a.sha256.bytes().all(|b| b.is_ascii_hexdigit()), "不正なSHA-256");
                 }
@@ -126,6 +131,7 @@ fn load(path: &Path) -> Result<Registry> {
 }
 fn update(path: &Path) -> Result<()> {
     let client = reqwest::blocking::Client::builder()
+        .https_only(true)
         .timeout(Duration::from_secs(30))
         .redirect(reqwest::redirect::Policy::none())
         .build()?;
@@ -164,12 +170,13 @@ fn run() -> Result<()> {
     let path = cache_path()?;
     match cli.command {
         Command::Update => update(&path)?,
-        Command::Install { id, version, dry_run, silent } => install::run(&load(&path)?, &id, version.as_deref(), dry_run, silent)?,
+        Command::Verify => lifecycle::verify(&load(&path)?)?,
+        Command::Install { id, version, dry_run, silent } => { if !dry_run { update(&path)?; } install::run(&load(&path)?, &id, version.as_deref(), dry_run, silent)?; },
         Command::Outdated => lifecycle::outdated(&load(&path)?)?,
-        Command::Upgrade { id, all, dry_run, silent } => lifecycle::upgrade(&load(&path)?, id.as_deref(), all, dry_run, silent)?,
-        Command::Remove { id, dry_run, silent } => lifecycle::change(&load(&path)?, &id, "uninstall", dry_run, silent)?,
-        Command::Repair { id, dry_run, silent } => lifecycle::change(&load(&path)?, &id, "repair", dry_run, silent)?,
-        Command::Adopt { id } => lifecycle::adopt(&load(&path)?, &id)?,
+        Command::Upgrade { id, all, dry_run, silent } => { if !dry_run { update(&path)?; } lifecycle::upgrade(&load(&path)?, id.as_deref(), all, dry_run, silent)?; },
+        Command::Remove { id, dry_run, silent } => { if !dry_run { update(&path)?; } lifecycle::change(&load(&path)?, &id, "uninstall", dry_run, silent)?; },
+        Command::Repair { id, dry_run, silent } => { if !dry_run { update(&path)?; } lifecycle::change(&load(&path)?, &id, "repair", dry_run, silent)?; },
+        Command::Adopt { id } => { update(&path)?; lifecycle::adopt(&load(&path)?, &id)?; },
         Command::Detect { id } => lifecycle::detect(&load(&path)?, &id)?,
         Command::Installed => install::list()?,
         Command::Search { query } => search(&load(&path)?, &query.unwrap_or_default()),
