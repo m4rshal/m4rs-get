@@ -40,3 +40,7 @@
 ## 0.1.0-alpha.1
 
 - CLI・公式レジストリ取得・キャッシュ。
+
+### rc.1 配布スクリプト修正（main）
+
+- Bootstrapの構文破損を修正。Windows PowerShell構文検証と不正バージョン拒否をCI・Releaseに追加。公開済みrc.1のSetupは変更なし。

@@ -10,6 +10,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
+      - shell: powershell
+        run: ./scripts/test-powershell.ps1
       - run: rustup update stable
       - shell: powershell
         run: |
