@@ -1,3 +1,4 @@
+mod lifecycle;
 mod install;
 use anyhow::{Context, Result, bail, ensure};
 use clap::{Parser, Subcommand};
@@ -27,9 +28,21 @@ enum Command {
     /// ローカル環境を診断
     Doctor,
     /// インストーラーを検証して実行
-    Install { id: String, #[arg(long)] version: Option<String>, #[arg(long)] dry_run: bool },
+    Install { id: String, #[arg(long)] version: Option<String>, #[arg(long)] dry_run: bool, #[arg(long)] silent: bool },
     /// m4rs-get が登録したパッケージ一覧
     Installed,
+    /// 更新可能な管理パッケージ
+    Outdated,
+    /// 管理パッケージを更新
+    Upgrade { id: Option<String>, #[arg(long, conflicts_with = "id", required_unless_present = "id")] all: bool, #[arg(long)] dry_run: bool, #[arg(long)] silent: bool },
+    /// 管理パッケージを削除
+    Remove { id: String, #[arg(long)] dry_run: bool, #[arg(long)] silent: bool },
+    /// 管理パッケージを修復
+    Repair { id: String, #[arg(long)] dry_run: bool, #[arg(long)] silent: bool },
+    /// OSの登録情報から既存導入を取り込む
+    Adopt { id: String },
+    /// OSの登録情報を確認
+    Detect { id: String },
 }
 
 #[derive(Debug, Deserialize)]
@@ -141,7 +154,13 @@ fn run() -> Result<()> {
     let path = cache_path()?;
     match cli.command {
         Command::Update => update(&path)?,
-        Command::Install { id, version, dry_run } => install::run(&load(&path)?, &id, version.as_deref(), dry_run)?,
+        Command::Install { id, version, dry_run, silent } => install::run(&load(&path)?, &id, version.as_deref(), dry_run, silent)?,
+        Command::Outdated => lifecycle::outdated(&load(&path)?)?,
+        Command::Upgrade { id, all, dry_run, silent } => lifecycle::upgrade(&load(&path)?, id.as_deref(), all, dry_run, silent)?,
+        Command::Remove { id, dry_run, silent } => lifecycle::change(&load(&path)?, &id, "uninstall", dry_run, silent)?,
+        Command::Repair { id, dry_run, silent } => lifecycle::change(&load(&path)?, &id, "repair", dry_run, silent)?,
+        Command::Adopt { id } => lifecycle::adopt(&load(&path)?, &id)?,
+        Command::Detect { id } => lifecycle::detect(&id)?,
         Command::Installed => install::list()?,
         Command::Search { query } => search(&load(&path)?, &query.unwrap_or_default()),
         Command::List => search(&load(&path)?, ""),

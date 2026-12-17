@@ -5,7 +5,7 @@ use std::{fs, io::{Read, Write}, path::Path, process::Command};
 
 const MAX_DOWNLOAD: u64 = 1024 * 1024 * 1024;
 
-fn database() -> Result<Connection> {
+pub(super) fn database() -> Result<Connection> {
     let dirs = ProjectDirs::from("com", "m4rshal", "m4rs-get").context("管理ディレクトリを取得できません")?;
     fs::create_dir_all(dirs.data_local_dir())?;
     let db = Connection::open(dirs.data_local_dir().join("installed.sqlite3"))?;
@@ -30,7 +30,7 @@ pub fn list() -> Result<()> {
     Ok(())
 }
 
-fn platform() -> Result<&'static str> {
+pub(super) fn platform() -> Result<&'static str> {
     match (std::env::consts::OS, std::env::consts::ARCH) {
         ("windows", "x86_64") => Ok("windows-x64"),
         ("windows", "aarch64") => Ok("windows-arm64"),
@@ -38,7 +38,7 @@ fn platform() -> Result<&'static str> {
     }
 }
 
-fn download(asset: &Asset, target: &Path) -> Result<()> {
+pub(super) fn download(asset: &Asset, target: &Path) -> Result<()> {
     let client = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(600))
         .https_only(true)
@@ -77,7 +77,7 @@ fn verify_digest(actual: &str, expected: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn run(registry: &Registry, id: &str, requested: Option<&str>, dry_run: bool) -> Result<()> {
+pub fn run(registry: &Registry, id: &str, requested: Option<&str>, dry_run: bool, silent: bool) -> Result<()> {
     let platform = platform()?;
     let pkg = registry.packages.get(id).context("パッケージがありません")?;
     let release = if let Some(v) = requested {
@@ -89,6 +89,7 @@ pub fn run(registry: &Registry, id: &str, requested: Option<&str>, dry_run: bool
     };
     let asset = &release.platforms.get(platform).context("対応プラットフォームがありません")?.installer;
     ensure!(matches!(asset.kind.as_str(), "exe" | "msi"), "非対応のインストーラー形式");
+    ensure!(!silent || id == "waymark" || asset.kind == "msi", "このパッケージのサイレント導入は未対応です");
     println!("Package: {} {} ({platform})", release.name, release.version);
     println!("Installer: {}", asset.url);
     if dry_run { println!("Dry run: ダウンロード・実行・登録なし"); return Ok(()); }
@@ -96,20 +97,27 @@ pub fn run(registry: &Registry, id: &str, requested: Option<&str>, dry_run: bool
     let mut db = database()?;
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let exists: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM installed WHERE id=?1)", [id], |r| r.get(0))?;
-    ensure!(!exists, "既に m4rs-get に登録されています。更新機能は未実装です");
+    ensure!(!exists, "既に m4rs-get に登録されています。upgrade または repair を使用してください");
 
+    if id == "waymark" { ensure!(super::lifecycle::detected(id)?.is_none(), "既に導入されています。adopt を使用してください"); }
     let temp = tempfile::tempdir()?;
     let path = temp.path().join(format!("setup.{}", asset.kind));
     download(asset, &path)?;
     println!("インストーラーを実行します");
     let status = if asset.kind == "msi" {
         let root = std::env::var_os("SystemRoot").context("SystemRoot がありません")?;
-        Command::new(std::path::PathBuf::from(root).join("System32").join("msiexec.exe"))
-            .arg("/i").arg(&path).arg("/norestart").status()?
+        let mut command = Command::new(std::path::PathBuf::from(root).join("System32").join("msiexec.exe"));
+        command.arg("/i").arg(&path).arg("/norestart");
+        if silent { command.arg("/qn"); }
+        command.status()?
     } else {
-        Command::new(&path).current_dir(temp.path()).status()?
+        let mut command = Command::new(&path);
+        command.current_dir(temp.path());
+        if silent { command.arg("--silent"); }
+        command.status()?
     };
     ensure!(status.success(), "インストーラー終了コード: {:?}。登録しません", status.code());
+    if id == "waymark" { ensure!(super::lifecycle::detected(id)?.as_deref() == Some(release.version.as_str()), "OSの導入情報が期待値と一致しません"); }
     tx.execute("INSERT INTO installed (id, version, platform) VALUES (?1, ?2, ?3)", params![id, release.version, platform])?;
     tx.commit()?;
     println!("インストーラー正常終了・管理DB登録完了");

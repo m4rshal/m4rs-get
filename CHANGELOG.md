@@ -1,8 +1,13 @@
 # Changelog
 
-## Unreleased (0.1.0-alpha.2)
+## Unreleased (0.1.0-alpha.3)
 
-- Windows EXE/MSIインストーラー、SHA-256検証、SQLite登録、dry-runを追加。
+- WaymarkのOS登録検出、取り込み、更新、修復、削除、更新一覧を追加。
+- WaymarkとMSIのサイレント初回導入。
+
+## 0.1.0-alpha.2
+
+- インストーラー取得・SHA-256検証・SQLite登録。
 
 ## 0.1.0-alpha.1
 

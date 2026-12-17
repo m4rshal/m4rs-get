@@ -1,6 +1,6 @@
 # m4rs-get
 
-m4rshal 公式パッケージマネージャー。開発中（Phase 2）。
+m4rshal 公式パッケージマネージャー。開発中（Phase 3）。
 
 公式レジストリ: https://m4rs-get.m4rshal.com/index.json
 
@@ -16,8 +16,12 @@ cargo run -- show waymark
 cargo run -- doctor
 ```
 
-list は現段階では公開パッケージ一覧。doctor はローカルキャッシュを検証する（ネットワーク診断は未実装）。初回インストーラー（Windows EXE/MSI）、SHA-256検証、SQLite登録を実装。installed は m4rs-get 経由の登録一覧であり、OS上の実インストール状態や既存導入は未検出。終了コード0のみ登録。更新・削除は未実装。レジストリ署名は未確定。公的コード署名は使用しない。
+list は現段階では公開パッケージ一覧。doctor はローカルキャッシュを検証する（ネットワーク診断は未実装）。初回インストーラー（Windows EXE/MSI）、SHA-256検証、SQLite登録を実装。installed は m4rs-get 経由の登録一覧であり、OS上の実インストール状態や既存導入は未検出。終了コード0のみ登録。Waymarkのみ更新・削除・修復・OS登録検出・取り込みに対応。レジストリ署名は未確定。公的コード署名は使用しない。
 
 ## インストール検証
 
 `cargo run -- install waymark --dry-run` で候補確認。`cargo run -- install waymark` は実際にインストーラーを起動します。既存導入のない検証環境で実施してください。`cargo run -- installed` で登録確認。
+
+## ライフサイクル（Waymark）
+
+`detect waymark` / `adopt waymark` / `outdated` / `upgrade waymark` / `upgrade --all` / `repair waymark` / `remove waymark`。変更操作には `--dry-run` と `--silent` を指定可能。Waymark Setup の公式サブコマンドを使用し、OS製品登録を照合する。既存のブックマークはSetupの仕様に従い保持される。直接ファイル置換・ロールバックは未実装。OS登録はファイル実体の完全性を保証しない。
