@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0 — 2026-12-17
+
+- 初回安定版。Windows x64向け公式パッケージマネージャー。
+- 公式レジストリ、検索、導入、更新、修復、削除、既存導入の取り込み、SQLite管理DB。
+- Waymark 0.3.0 と debcli 0.1.0 に対応。
+- SHA-256検証、Setup、Bootstrap、Self-updateを提供。
+- RCへの自動更新、本体修復・削除・再導入、管理DB保持を実機確認済み。
+- Bootstrap構文修正とPowerShell CIを含む。独立署名・完全な障害復旧は未対応。
+
 ## 0.1.0-rc.1
 
 - RC・Betaのバージョン比較、Setup単体テスト、Bootstrapのバージョン順選択、README整理。
@@ -28,7 +37,7 @@
 
 - ライフサイクルをマニフェスト駆動に変更し、debcli 対応を追加。
 
-## Unreleased (0.1.0-alpha.3)
+## 0.1.0-alpha.3
 
 - WaymarkのOS登録検出、取り込み、更新、修復、削除、更新一覧を追加。
 - WaymarkとMSIのサイレント初回導入。

@@ -30,6 +30,6 @@ jobs:
           $version = $env:GITHUB_REF_NAME.Substring(1)
           $setup = "./dist/m4rs-get-Setup-$version-windows-x64.exe"
           $argsList = @('release','create',$env:GITHUB_REF_NAME,$setup,"$setup.sha256",'--verify-tag','--generate-notes','--title',$env:GITHUB_REF_NAME)
-          if ($version.Contains('-')) { $argsList += @('--prerelease','--latest=false') }
+          if ($version.Contains('-')) { $argsList += @('--prerelease','--latest=false') } else { $argsList += '--latest' }
           gh @argsList
           if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }
